@@ -4,14 +4,14 @@ Run a hackathon with a submission portal, private judging and an organizer-manag
 
 ## Start with Codex
 
-Paste this into Codex from the workspace where you want the new event directory. Codex needs access to the template repository.
+Paste this into an interactive Codex session from the workspace where you want the new event directory. Codex needs access to the template repository. To use `codex exec`, provide the event decisions in the prompt and resume the same event copy in a separate, explicitly approved run for deployment. If a native tool needs interactive approval or sign-in, continue in Sites-enabled interactive Codex.
 
 ```text
 Use https://github.com/maksymilian-majer/codex-hackathon-kit as the template for a new hackathon. Copy its tracked source into a new empty directory and start a fresh Git repository with no copied history or upstream remote. Preserve the template. Read the new copy's AGENTS.md and follow setup-hackathon.
 
 Interview me in my language. Propose the deadline and time zone, expected number of projects, judging groups, reviews per judge, finalist count, winners and rules. Show me the plan and acceptance checks before you configure anything.
 
-Configure the event, run the checks and open a local preview. Follow rehearse-hackathon with synthetic data in an isolated copy. Show the rehearsal results and how to resume. Stop for my explicit approval before registering a Site, deploying, pushing to a remote, or changing who can access it.
+Configure the event, open a local preview, and follow rehearse-hackathon with synthetic data in an isolated copy. Show the results and ask me to approve the Sites registration, source push and owner-only deployment. After approval, follow deploy-hackathon through a verified ChatGPT Site URL. Keep access owner-only. If Sites tools or authorization are missing, give me steps to resume the same event copy and any existing Site in Sites-enabled Codex.
 ```
 
 ## Configure an event
@@ -45,4 +45,4 @@ The development server prints the loopback URL. Open `/signin-with-chatgpt?retur
 - **First round.** Each judge scores the projects in their group on four criteria and submits their scorecard. Every eligible judge must submit before organizers can confirm finalists.
 - **Final round.** Organizers confirm finalists in every active group. With two or more active groups, at least two distinct organizers must confirm overall. Every judge scores every finalist. An organizer then selects and publishes exactly the configured number of winners.
 
-For hosting, follow [deploy-hackathon](.agents/skills/deploy-hackathon/SKILL.md) with a new Sites destination. Configure private access, hosted ChatGPT sign-in, D1 and role variables. Build and apply migrations through the Sites workflow. Publish or change the audience only after the organizer approves the destination and scope.
+For hosting, follow [deploy-hackathon](.agents/skills/deploy-hackathon/SKILL.md). After the organizer approves the owner-only deployment, use the Sites workflow to configure D1 and role secrets, apply migrations, and return the deployed URL. Sharing that Site with participants or judges is a separate step.
