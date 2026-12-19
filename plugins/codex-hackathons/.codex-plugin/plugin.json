@@ -1,0 +1,16 @@
+{
+  "name": "codex-hackathons",
+  "version": "0.1.0",
+  "description": "Set up, rehearse, launch and run hackathons with Codex and ChatGPT Sites.",
+  "repository": "https://github.com/maksymilian-majer/codex-hackathon-kit",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Codex Hackathons",
+    "shortDescription": "Set up and run a hackathon",
+    "category": "Developer Tools",
+    "defaultPrompt": [
+      "Help me set up a new hackathon.",
+      "Continue organizing my hackathon."
+    ]
+  }
+}

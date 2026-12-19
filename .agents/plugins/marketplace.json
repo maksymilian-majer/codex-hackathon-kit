@@ -1,0 +1,20 @@
+{
+  "name": "codex-hackathons",
+  "interface": {
+    "displayName": "Codex Hackathons"
+  },
+  "plugins": [
+    {
+      "name": "codex-hackathons",
+      "source": {
+        "source": "local",
+        "path": "./plugins/codex-hackathons"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}
