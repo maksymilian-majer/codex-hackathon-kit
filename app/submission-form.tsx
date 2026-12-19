@@ -149,6 +149,7 @@ export function SubmissionForm({ email, preview = false }: { email: string; prev
       <div className="form-header">
         <h2 id="submission-title">Submit your project</h2>
         <p>{hackathonConfig.maxTeamSize === 1 ? "Individual entries only." : `Teams can have up to ${hackathonConfig.maxTeamSize} people.`}</p>
+        <p>Signed-in attendees can see your project name, team names, a short description, and any shareable demo link. If your project wins, they can also see its place and any listed prizes. The report and conversation link are for reviewers, and the contact email is for organizers.</p>
       </div>
       <form className="submission-form" onSubmit={handleSubmit}>
         <TechnicalPrompt />
@@ -211,7 +212,7 @@ export function SubmissionForm({ email, preview = false }: { email: string; prev
                 onClick={() => updateValues({ ...values, members: [...values.members, ""] })}>+ Add teammate</button>}
             </fieldset>
             {field("email", "Contact email", "Only the organizers can see this.", "email")}
-            {field("demo", "Demo video", "Share a video judges can open. Show an example from input to result.", "url")}
+            {field("demo", "Demo video", "Share a video signed-in attendees can open. Show an example from input to result.", "url")}
             {field("repo", "Code repository or project artifact", <>
               <p>Include a README or run instructions with your link.</p>
               <p>For a private repository, make sure your organizers can access it.</p>

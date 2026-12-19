@@ -13,6 +13,10 @@ export const hackathonConfig = {
     "Use sample data in public demos and reports.",
   ],
   organizerContacts: [] as { name: string; email: string }[],
+  winnerPrizes: {
+    common: [] as string[],
+    perPlace: {} as Partial<Record<number, { amount?: string; detail?: string }>>,
+  },
   criteria: [
     { label: "Working code", description: "How well does the project work from input to outcome?" },
     { label: "Impact", description: "How useful is the project to the people it serves?" },

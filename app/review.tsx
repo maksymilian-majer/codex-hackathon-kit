@@ -171,6 +171,11 @@ export function Review({
   const resultsHref = reviewHref("/results", projectFilter);
   const scored = standings.filter((project) => project.score !== null)
     .sort((first, second) => (second.score ?? 0) - (first.score ?? 0));
+  const tiedAcrossPodium = scored.some((project, index) => {
+    const next = scored[index + 1];
+    return next && project.score === next.score &&
+      (index < winnerCount || places.includes(project.id) || places.includes(next.id));
+  });
   const unscored = standings.filter((project) => project.score === null);
   function ratingCount(id: string) {
     const score = rating.scores[id];
@@ -191,11 +196,11 @@ export function Review({
     window.history.replaceState(window.history.state, "", reviewHref("/results", group));
   }
 
-  function choosePlace(place: number, id: string) {
+  function choosePlace(id: string, place: number | null) {
     const updated = podiumLabels.map((_, index) => places[index] ?? "");
-    const previous = id ? updated.indexOf(id) : -1;
-    if (previous >= 0) updated[previous] = updated[place];
-    updated[place] = id;
+    const previous = updated.indexOf(id);
+    if (previous >= 0) updated[previous] = place === null ? "" : updated[place];
+    if (place !== null) updated[place] = id;
     rating.setWinnerSelection({ stage: winnerStage, ids: updated });
     setWinnerStatus("");
   }
@@ -222,8 +227,8 @@ export function Review({
     if (!canPublish || winnerPending.current) return;
     if (ids.length && !validPodium) return;
     const message = ids.length > 0
-      ? `Publish this podium? Signed-in visitors will see the project names and places.\n\n${podiumSummary(ids)}`
-      : "Unpublish the winners? Winning project names will be removed from the homepage for signed-in visitors.";
+      ? `Publish this podium? Signed-in visitors will see the winners in the project gallery.\n\n${podiumSummary(ids)}`
+      : "Unpublish the winners? The podium will be removed from the project gallery for signed-in visitors.";
     if (!window.confirm(message)) return;
 
     winnerPending.current = true;
@@ -394,7 +399,7 @@ export function Review({
           <p>Private rehearsal. Only organizers can see the saved selection.</p>
           {practiceWinnerIds === null ? <p>This practice final needs at least {winnerCount} {winnerCount === 1 ? "finalist" : "finalists"} to select winners.</p> : (
             <>
-              <WinnerPodium options={winnerOptions} places={places} savedIds={practiceWinnerIds} ranked={savedPodiumRanked}
+              <WinnerPodium options={winnerOptions} places={places} savedIds={practiceWinnerIds} ranked={savedPodiumRanked} tied={tiedAcrossPodium}
                 disabled={rating.working} onChange={choosePlace} />
               <p>{placeCount} of {winnerCount} places assigned</p>
               <div className="winner-buttons">
@@ -422,8 +427,8 @@ export function Review({
               }}>Try again</button> : <p role="status">Loading winners…</p>
             ) : (
               <>
-                <p>Signed-in visitors will see the published project names and places.</p>
-                <WinnerPodium options={winnerOptions} places={places} savedIds={published} ranked={savedPodiumRanked}
+                <p>Signed-in visitors will see the winners, places, demo links and any configured prizes in the project gallery.</p>
+                <WinnerPodium options={winnerOptions} places={places} savedIds={published} ranked={savedPodiumRanked} tied={tiedAcrossPodium}
                   disabled={savingWinners} onChange={choosePlace} />
                 <p>{placeCount} of {winnerCount} places assigned</p>
                 <div className="winner-buttons">

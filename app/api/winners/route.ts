@@ -1,6 +1,7 @@
 import { hackathonConfig } from "@/hackathon.config";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { roleFor } from "@/app/roles";
+import { galleryProjectName } from "../gallery/projection";
 import { readJudging } from "../judging/state";
 import { isCrossOriginMutation, json, readMutationJson } from "../responses";
 import { submissionsClosed } from "../submissions/validation";
@@ -17,7 +18,8 @@ export async function GET() {
   try {
     const { ids, ranked } = closed || organizer ? await publishedWinnerSelection() : { ids: [], ranked: false };
     const winners = closed ? await winnersFor(ids, ranked) : [];
-    return json(organizer ? { winners, ids, ranked, closed } : { winners, closed });
+    if (organizer) return json({ winners, ids, ranked, closed });
+    return json({ winners: winners.map((winner) => ({ ...winner, project: galleryProjectName(winner.project) })), closed });
   } catch {
     return json({ error: "We could not load winners. Please try again." }, 500);
   }

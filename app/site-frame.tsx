@@ -4,29 +4,30 @@ import { chatGPTSignOutPath } from "./chatgpt-auth";
 import { ReviewLink as Link } from "./judging-provider";
 import { reviewHref } from "./review-navigation";
 import type { Group } from "./use-judging";
-import { podiumLabel } from "./winner-podium";
 
 const { name, description, submissionDeadline, timeZone, rules, criteria, finalistsPerGroup, winnerCount } = hackathonConfig;
 const deadline = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "long", timeStyle: "short", timeZone,
 }).format(new Date(submissionDeadline));
 
-type Screen = "submission" | "preview" | "judging" | "results" | "receipt";
+type Screen = "gallery" | "submission" | "preview" | "judging" | "results" | "receipt";
 type Role = "participant" | "judge" | "organizer";
 
 export function SiteFrame({
-  children, role, screen, winners = [], filter = null,
-}: { children: ReactNode; role: Role; screen: Screen; winners?: { project: string; place?: number }[]; filter?: Group | "all" | null }) {
+  children, role, screen, filter = null,
+}: { children: ReactNode; role: Role; screen: Screen; filter?: Group | "all" | null }) {
   const reviewer = role === "organizer" || role === "judge";
   const preview = screen === "preview";
-  const placedWinners = [...winners].sort((a, b) => a.place && b.place
-    ? a.place - b.place : a.project.localeCompare(b.project));
+  const gallery = screen === "gallery";
   return (
     <>
-      <header className="top">
+      <header className={gallery ? "top gallery-top" : "top"}>
         <div className="shell top-inner">
           <div className="site-label">{name}</div>
-          <nav className="top-actions" aria-label="Account">
+          <nav className="top-actions" aria-label="Main navigation">
+            <Link href="/gallery" aria-current={gallery ? "page" : undefined}>Gallery</Link>
+            {!preview && <Link className={gallery ? "primary top-submit" : undefined} href="/submit"
+              aria-current={screen === "submission" ? "page" : undefined}>Submit</Link>}
             {reviewer && !preview && <>
               <Link href={reviewHref("/judging", filter)} aria-current={screen === "judging" ? "page" : undefined}>Judging</Link>
               <Link href={reviewHref("/results", filter)} aria-current={screen === "results" ? "page" : undefined}>Results</Link>
@@ -38,27 +39,19 @@ export function SiteFrame({
       </header>
       <main className="shell">
         {preview && <p className="preview-notice"><strong>Participant preview.</strong> Form entries won’t be saved or submitted.</p>}
-        <section className="hero" aria-labelledby="event-title">
+        <section className={gallery ? "hero gallery-hero" : "hero"} aria-labelledby="event-title">
           <div className="hero-content">
-            <h1 id="event-title">{name}</h1>
-            {description && <p className="event-description">{description}</p>}
-            <div className="deadline">
+            <h1 id="event-title">{gallery ? "Project gallery" : name}</h1>
+            {!gallery && description && <p className="event-description">{description}</p>}
+            {!gallery && <div className="deadline">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
                 <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" />
               </svg>
               <span>Submission deadline <time dateTime={submissionDeadline}>{deadline}</time> ({timeZone})</span>
-            </div>
+            </div>}
           </div>
         </section>
-        {winners.length > 0 && (
-          <section className="winners" aria-labelledby="winners-title">
-            <h2 id="winners-title">Hackathon winners</h2>
-            <ul>{placedWinners.map(({ project, place }, index) => (
-              <li key={index}>{place && <span className="published-place">{podiumLabel(place)}</span>}{project}</li>
-            ))}</ul>
-          </section>
-        )}
-        <div className="submission-layout">
+        {gallery ? children : <div className="submission-layout">
           {children}
           <aside className="guide" aria-labelledby="guide-title">
             <h2 id="guide-title">How judging works</h2>
@@ -71,7 +64,7 @@ export function SiteFrame({
               <ul>{rules.map((rule, index) => <li key={index}>{rule}</li>)}</ul>
             </div>}
           </aside>
-        </div>
+        </div>}
       </main>
     </>
   );

@@ -14,9 +14,7 @@ export function SubmissionReceipt({ id, createdAt, pending = false }: { id: stri
       </dl>
       {pending
         ? <p><a href={`/receipt/${encodeURIComponent(id)}`}>Open submission receipt</a></p>
-        // Use native navigation because the Vinext Link handler fails in the built preview.
-        // eslint-disable-next-line @next/next/no-html-link-for-pages
-        : <p><a href="/">Back to hackathon</a></p>}
+        : <p><a href="/gallery">Back to project gallery</a></p>}
     </section>
   );
 }

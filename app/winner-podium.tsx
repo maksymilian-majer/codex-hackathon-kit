@@ -13,14 +13,15 @@ export const podiumLabels = Array.from({ length: hackathonConfig.winnerCount }, 
 type Finalist = { id: string; project: string };
 
 export function WinnerPodium({
-  options, places, savedIds, ranked, disabled, onChange,
+  options, places, savedIds, ranked, tied, disabled, onChange,
 }: {
   options: Finalist[];
   places: string[];
   savedIds: string[];
   ranked: boolean;
+  tied: boolean;
   disabled: boolean;
-  onChange: (place: number, id: string) => void;
+  onChange: (id: string, place: number | null) => void;
 }) {
   const title = (id: string) => options.find((option) => option.id === id)?.project ?? "Project";
 
@@ -36,18 +37,22 @@ export function WinnerPodium({
           )}
         </div>
       )}
-      <p>Choose one finalist for each place. Choosing a finalist already on the podium swaps their places.</p>
+      <p>Assign a place to each winner. Choose “Unplaced” to remove a place. Moving a finalist to an occupied place swaps the two finalists.</p>
+      {tied && <p>Choose the order for tied finalists. Their judging scores stay unchanged.</p>}
       <div className="podium-fields">
-        {podiumLabels.map((label, index) => (
-          <label key={label}>
-            <span>{label}</span>
-            <select value={places[index] ?? ""} disabled={disabled || options.length === 0}
-              onChange={(event) => onChange(index, event.target.value)}>
-              <option value="">Choose a finalist</option>
-              {options.map(({ id, project }) => <option key={id} value={id}>{project}</option>)}
-            </select>
-          </label>
-        ))}
+        {options.map(({ id, project }) => {
+          const place = places.indexOf(id);
+          return (
+            <label key={id}>
+              <span>{project}</span>
+              <select aria-label={`Podium place for ${project}`} value={place < 0 ? "" : place + 1} disabled={disabled}
+                onChange={(event) => onChange(id, event.target.value ? Number(event.target.value) - 1 : null)}>
+                <option value="">Unplaced</option>
+                {podiumLabels.map((label, index) => <option key={label} value={index + 1}>{label}</option>)}
+              </select>
+            </label>
+          );
+        })}
       </div>
     </div>
   );

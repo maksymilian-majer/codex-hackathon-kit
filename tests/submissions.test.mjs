@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { groupAt, hackathonConfig, judgingGroups } from "../hackathon.config.ts";
+import { galleryProjectName } from "../app/api/gallery/projection.ts";
 import { readMutationJson } from "../app/api/responses.ts";
 import { completeScorecard, confirmGroup, readScores, scorecardValues } from "../app/api/judging/validation.ts";
 import { parsePromptOutcome } from "../app/api/submissions/prompt-outcome.js";
@@ -190,7 +191,7 @@ test("authenticated submission, replay, review and export", { skip: !base }, asy
   const judgeB = { id: "judge-b-test", email: "judge-b@example.test" };
   const participant = { id: "participant-test", email: "participant@example.test" };
   const otherParticipant = { id: "other-test", email: "other@example.test" };
-  const project = `API test ${crypto.randomUUID()}`;
+  const project = `API test ${crypto.randomUUID()} winner-contact@example.test`;
   const submission = {
     project: ` ${project} `,
     members: [" First member ", "Second member"],
@@ -760,17 +761,23 @@ for (const [phase, url] of [
       assert.equal((await winners(organizerA, shortlist)).status, 400);
       assert.equal((await winners(organizerA, allChosen, false)).status, 400);
       assert.equal((await winners(organizerA, allChosen)).status, 200);
+      const published = (ids, projectName) => ids.map((id, index) => ({
+        project: projectName(entries.find((entry) => entry.id === id).project),
+        place: index + 1,
+      }));
       const publicResult = await (await request("/api/winners", participant)).json();
-      assert.deepEqual(publicResult, {
-        winners: allChosen.map((id, index) => ({ project: entries.find((entry) => entry.id === id).project, place: index + 1 })),
+      assert.deepEqual(publicResult, { winners: published(allChosen, galleryProjectName), closed: true });
+      const organizerResult = await (await request("/api/winners", organizerA)).json();
+      assert.deepEqual(organizerResult, {
+        winners: published(allChosen, (project) => project),
+        ids: allChosen,
+        ranked: true,
         closed: true,
       });
       const swapped = [allChosen[1], allChosen[0], allChosen[2]];
       assert.equal((await winners(organizerB, swapped)).status, 200);
       const swapResult = await (await request("/api/winners", participant)).json();
-      assert.deepEqual(swapResult.winners, swapped.map((id, index) => ({
-        project: entries.find((entry) => entry.id === id).project, place: index + 1,
-      })));
+      assert.deepEqual(swapResult.winners, published(swapped, galleryProjectName));
       const csvAfter = await (await request("/api/export", organizerA)).text();
       assert.ok(csvAfter.includes(`,"${final.rankings.A[0].score}"\r\n`));
       assert.equal((await winners(organizerA, [])).status, 200);

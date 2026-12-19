@@ -1,6 +1,6 @@
 const urlToken = /\[([^\[\]\r\n]{1,2048})\]\((?:<(https?:\/\/[^\s<>]+)>|(https?:\/\/(?:[^\s<>()]|\([^()\s]*\))+))(?:[ \t]+(?:"[^"\r\n]*"|'[^'\r\n]*'))?\)|https?:\/\/[^\s<>"'`]+/gi;
 
-function webUrl(value: string, allowHttp: boolean) {
+export function webUrl(value: string, allowHttp = false) {
   if (!/^https?:\/\/[^/]/i.test(value) || /[\s\\\x00-\x1f\x7f]/u.test(value) || !URL.canParse(value)) return null;
   const url = new URL(value);
   return !url.username && !url.password &&
