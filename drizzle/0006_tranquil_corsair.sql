@@ -1,0 +1,1 @@
+ALTER TABLE `judging_rounds` ADD `practice_winner_ids` text;

@@ -1,0 +1,1 @@
+ALTER TABLE `judging_rounds` ADD `finalist_confirmations` text;
