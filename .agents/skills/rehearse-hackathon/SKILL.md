@@ -9,7 +9,7 @@ description: Verify the full submission and judging flow locally with synthetic 
 2. Run `npm run install:ci`, `npm run lint`, `npm test`, `npm run build`, and `npm run db:local`. Use `npm run dev` for the portable organizer and participant UI preview. Use the Worker fixtures below for automated checks.
 3. For the actual event configuration, check draft save and resume, draft privacy, submission receipt, deadline enforcement, judge assignments, scorecard submission, approvals, final scoring, organizer export and winner publication. Use a disposable copy with a future deadline for rehearsal, and switch the disposable copy to a past deadline after entering synthetic projects for official-phase checks. Confirm an unauthorized role cannot read protected data or advance judging.
 4. Compare expected and actual results. Fix issues and rerun affected checks. After three attempts on the same error, report the blocker. Get an independent review when available. Stop on cancellation and report the last completed check.
-5. Smoke-test the actual event copy with a clean local build and preview. Report automated passes, manual checks and skipped steps separately, with evidence free of personal data. Stop rehearsal processes and keep only the non-sensitive results.
+5. Smoke-test the actual event copy with a clean local build and preview. Update `HACKATHON-CHECKLIST.md` in the event checkout with automated passes, manual checks and blockers from the rehearsal. Use counts and outcomes. A rehearsal verifies synthetic roles only. Keep previously verified hosted checks unless new evidence changes them. Stop rehearsal processes and keep only the non-sensitive results.
 
 ## Built Worker integration fixtures
 
