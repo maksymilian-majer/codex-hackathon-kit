@@ -19,6 +19,8 @@ export function SiteFrame({
   const reviewer = role === "organizer" || role === "judge";
   const preview = screen === "preview";
   const gallery = screen === "gallery";
+  const eventBrandLabel = name === branding.label || name.startsWith(`${branding.label} `) ? name : `${branding.label} for ${name}`;
+  const brandLabel = gallery && branding.label ? eventBrandLabel : branding.label;
   return (
     <>
       <header className={gallery ? "top gallery-top" : "top"}>
@@ -26,7 +28,7 @@ export function SiteFrame({
           <div className="site-label">{name}</div>
           <nav className="top-actions" aria-label="Main navigation">
             <Link href="/gallery" aria-current={gallery ? "page" : undefined}>Gallery</Link>
-            {!preview && <Link className={gallery ? "primary top-submit" : undefined} href="/submit"
+            {!preview && <Link href="/submit"
               aria-current={screen === "submission" ? "page" : undefined}>Submit</Link>}
             {reviewer && !preview && <>
               <Link href={reviewHref("/judging", filter)} aria-current={screen === "judging" ? "page" : undefined}>Judging</Link>
@@ -46,13 +48,13 @@ export function SiteFrame({
             <img className={branding.heroImage === "/codex.webp" ? "hero-art codex-hero-art" : "hero-art"} src={branding.heroImage} alt="" />
           )}
           <div className="hero-content">
-            {(branding.mark || branding.label) && (
+            {(branding.mark || brandLabel) && (
               <div className="hero-brand">
                 {branding.mark && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={branding.mark} width="38" height="38" alt="" />
                 )}
-                {branding.label}
+                {brandLabel}
               </div>
             )}
             <h1 id="event-title">{gallery ? "Project gallery" : name}</h1>
