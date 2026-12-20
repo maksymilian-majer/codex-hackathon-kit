@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: hackathonConfig.name,
   description: hackathonConfig.description,
-  icons: { icon: "/favicon.svg" },
+  icons: hackathonConfig.branding.favicon ? { icon: hackathonConfig.branding.favicon } : undefined,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

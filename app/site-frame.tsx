@@ -5,7 +5,7 @@ import { ReviewLink as Link } from "./judging-provider";
 import { reviewHref } from "./review-navigation";
 import type { Group } from "./use-judging";
 
-const { name, description, submissionDeadline, timeZone, rules, criteria, finalistsPerGroup, winnerCount } = hackathonConfig;
+const { name, description, branding, submissionDeadline, timeZone, rules, criteria, finalistsPerGroup, winnerCount } = hackathonConfig;
 const deadline = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "long", timeStyle: "short", timeZone,
 }).format(new Date(submissionDeadline));
@@ -40,7 +40,21 @@ export function SiteFrame({
       <main className="shell">
         {preview && <p className="preview-notice"><strong>Participant preview.</strong> Form entries won’t be saved or submitted.</p>}
         <section className={gallery ? "hero gallery-hero" : "hero"} aria-labelledby="event-title">
+          {branding.heroImage && (
+            // The supplied backdrop contains a central wordmark. Keep it below the clipped hero.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className={branding.heroImage === "/codex.webp" ? "hero-art codex-hero-art" : "hero-art"} src={branding.heroImage} alt="" />
+          )}
           <div className="hero-content">
+            {(branding.mark || branding.label) && (
+              <div className="hero-brand">
+                {branding.mark && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={branding.mark} width="38" height="38" alt="" />
+                )}
+                {branding.label}
+              </div>
+            )}
             <h1 id="event-title">{gallery ? "Project gallery" : name}</h1>
             {!gallery && description && <p className="event-description">{description}</p>}
             {!gallery && <div className="deadline">

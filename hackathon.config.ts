@@ -1,6 +1,12 @@
 export const hackathonConfig = {
   name: "Codex Hackathon",
   description: "Build a working project with Codex and show what you learned.",
+  branding: {
+    label: "Codex",
+    heroImage: "/codex.webp",
+    mark: "/codex-mark.png",
+    favicon: "/favicon.svg",
+  },
   submissionDeadline: "2027-06-30T17:00:00Z",
   timeZone: "UTC",
   groupCount: 2,

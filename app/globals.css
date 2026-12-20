@@ -32,11 +32,16 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 .preview-notice { margin-top: 16px; padding: 10px 14px; border: 1px solid #dfe6fe; border-radius: 8px; background: #edf1ff; color: #23375b; line-height: 1.5; font-size: .875rem; }
 
 .hero {
-  border-radius: 20px; color: white; margin-top: 26px;
+  position: relative; isolation: isolate; overflow: hidden; border-radius: 20px; color: white; margin-top: 26px;
   background: radial-gradient(ellipse at 98% 0%, #2645ae 0%, transparent 58%),
     linear-gradient(115deg, #10204f, #152e78);
 }
+.hero-art { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero-art.codex-hero-art { height: 270%; object-position: top; }
+.hero:has(.hero-art)::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #0b1760e8, #0b1c8aac 62%, #1023a160); }
 .hero-content { padding: clamp(24px, 5vw, 58px); }
+.hero-brand { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; font-size: 1.125rem; font-weight: 650; }
+.hero-brand img { display: block; object-fit: contain; }
 .hero h1 { max-width: 20ch; overflow-wrap: anywhere; }
 h1 { font-size: clamp(2.2rem, 5.2vw, 4.65rem); line-height: 1.02; font-weight: 650; letter-spacing: -.06em; }
 .event-description { max-width: 60ch; margin-top: 17px; font-size: clamp(1rem, 2vw, 1.15rem); line-height: 1.55; color: #e8edff; }
@@ -242,6 +247,7 @@ button:disabled { cursor: wait; opacity: .6; }
   .top-actions { justify-content: flex-start; gap: 5px 13px; }
   .hero { border-radius: 15px; min-height: 0; margin-top: 15px; }
   .hero-content { padding: 23px 19px 25px; }
+  .hero-brand img { width: 31px; height: 31px; }
   h1 { font-size: clamp(1.85rem, 7.4vw, 2.8rem); }
   .deadline { margin-top: 19px; }
   .submission-layout { grid-template-columns: minmax(0, 1fr); margin-top: 16px; }

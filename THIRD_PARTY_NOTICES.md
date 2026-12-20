@@ -4,6 +4,8 @@
 
 OpenAI, ChatGPT, and Codex are OpenAI trademarks. The repository’s MIT grant covers Maksymilian Majer’s original software and documentation contributions. OpenAI trademarks, logos, wordmarks, and proprietary brand assets are outside that grant. For use of those marks and assets, see the [OpenAI Brand Guidelines](https://openai.com/brand/).
 
+The original hackathon supplied the Codex hero artwork (`public/codex.webp`), header mark (`public/codex-mark.png`), and favicon (`public/favicon.svg`). The kit includes these assets unchanged and excludes them from its MIT grant.
+
 ## Upstream software
 
 - The vendored Sites Vite plugin carries the [OpenAI MIT notice](scripts/vite/sites-vite-plugin.LICENSE).

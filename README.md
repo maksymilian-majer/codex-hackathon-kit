@@ -47,6 +47,8 @@ Read AGENTS.md. Follow the organizer workflow to set up a new hackathon in a sep
 
 ## Configure an event
 
+To customize the artwork, place your files in `public/` and set `branding.heroImage`, `branding.mark`, and `branding.favicon` in [hackathon.config.ts](hackathon.config.ts) to their paths, such as `/event-hero.webp`. Set `branding.label` to the text beside the mark. Use an empty string to omit any of these elements.
+
 Keep [HACKATHON-CHECKLIST.md](HACKATHON-CHECKLIST.md) in each event checkout. The wizard updates confirmed decisions and verified checks from setup through closeout, and records the next action when something still needs manual verification or is blocked. Keep private role addresses, secret values, personal data and live Site identifiers out of that file.
 
 The kit is a template. Edit [hackathon.config.ts](hackathon.config.ts) in the event copy. Set the name, description, rules, team size, four judging criteria, and optionally public organizer contacts. Set an ISO deadline with its UTC offset and an IANA display time zone. Set the number of judging groups, finalists per group, and winners. Check that the time zone and offset describe the intended date, including daylight saving time. For prizes, list shared benefits in `winnerPrizes.common` and optional amount or detail under each rank in `winnerPrizes.perPlace`. Source settings take effect on a hosted Site after you rebuild and redeploy that Site.
