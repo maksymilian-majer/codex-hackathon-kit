@@ -6,14 +6,7 @@ Run a hackathon with a submission portal, private judging and an organizer-manag
 
 ## Install the Codex plugin
 
-Use a current Codex CLI. While this GitHub repository is private, install with repository access and working GitHub SSH credentials.
-
-```sh
-codex plugin marketplace add git@github.com:maksymilian-majer/codex-hackathon-kit.git
-codex plugin add codex-hackathons@codex-hackathons
-```
-
-Once the repository is public, you can add its marketplace over HTTPS and run the same plugin install command.
+Use a current Codex CLI to install from the public GitHub repository.
 
 ```sh
 codex plugin marketplace add https://github.com/maksymilian-majer/codex-hackathon-kit.git

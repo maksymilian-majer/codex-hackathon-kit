@@ -1,6 +1,6 @@
 {
   "name": "codex-hackathons",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Set up, rehearse, launch and run hackathons with Codex and ChatGPT Sites.",
   "repository": "https://github.com/maksymilian-majer/codex-hackathon-kit",
   "skills": "./skills/",
