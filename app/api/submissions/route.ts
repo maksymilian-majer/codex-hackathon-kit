@@ -45,7 +45,7 @@ export async function GET() {
   if (role === "participant") return json({ error: "You do not have access to submissions." }, 403);
 
   try {
-    const entries = await listReviewProjects();
+    const entries = await listReviewProjects(role);
     if (role === "organizer") return json({ entries });
     const judgeEntries = entries.map((entry) =>
       Object.fromEntries(Object.entries(entry).filter(([field]) => field !== "email")),

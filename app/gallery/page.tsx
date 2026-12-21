@@ -1,4 +1,4 @@
-import { listGalleryProjects, listGalleryWinners } from "../api/gallery/store";
+import { galleryPageData } from "../api/gallery/store";
 import { requireChatGPTUser } from "../chatgpt-auth";
 import { ProjectGallery } from "../project-gallery";
 import { PublishedPodium } from "../published-podium";
@@ -9,11 +9,15 @@ export const dynamic = "force-dynamic";
 
 export default async function Page() {
   const user = await requireChatGPTUser("/gallery");
-  const [projects, winners] = await Promise.all([listGalleryProjects(), listGalleryWinners()]);
+  const { open, projects, winners } = await galleryPageData();
   return (
     <SiteFrame role={roleFor(user.email)} screen="gallery">
       <PublishedPodium winners={winners} />
-      <ProjectGallery projects={projects} />
+      {open ? <ProjectGallery projects={projects} /> : (
+        <div className="card gallery-empty">
+          <h2>The project gallery opens after the submission deadline</h2>
+        </div>
+      )}
     </SiteFrame>
   );
 }

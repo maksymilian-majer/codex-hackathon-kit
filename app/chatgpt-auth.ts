@@ -18,6 +18,9 @@ const SIGN_IN_PATH = "/signin-with-chatgpt";
 const SIGN_OUT_PATH = "/signout-with-chatgpt";
 const CALLBACK_PATH = "/callback";
 
+// ChatGPT Sites supplies verified identity before requests reach this app.
+// Keep deployments behind an authentication layer that strips client-supplied
+// oai-authenticated-user-* headers and injects verified identity headers.
 export async function getChatGPTUser(): Promise<ChatGPTUser | null> {
   const requestHeaders = await headers();
   const userId = requestHeaders.get(USER_ID_HEADER);

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { projectForGallery, winnersForGallery } from "../app/api/gallery/projection.ts";
+import { hackathonConfig } from "../hackathon.config.ts";
 
 test("gallery projects use an explicit field allowlist and remove contact details", () => {
   const project = projectForGallery({
@@ -68,7 +69,7 @@ test("gallery podium joins by ID and preserves published places across equal dis
 
 const previewUrl = process.env.GALLERY_TEST_URL;
 
-test("gallery is signed-in only and includes submitted projects without exposing private fields", { skip: !previewUrl }, async () => {
+test("gallery follows the opening policy and submissions enforce the account cap", { skip: !previewUrl }, async () => {
   const base = new URL(previewUrl);
   assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(base.hostname), "Use a disposable local Worker fixture");
   async function request(path, user, method = "GET", data) {
@@ -88,8 +89,10 @@ test("gallery is signed-in only and includes submitted projects without exposing
 
   const organizer = { id: "gallery-organizer", email: "organizer@example.test" };
   const participant = { id: `gallery-${crypto.randomUUID()}`, email: "participant@example.test" };
-  const draftName = `Gallery draft ${crypto.randomUUID()}`;
-  const name = `Gallery fixture ${crypto.randomUUID()}`;
+  // Use letters so synthetic names cannot look like phone numbers to the gallery sanitizer.
+  const suffix = crypto.randomUUID().replace(/\d/g, (digit) => "ghijklmnop"[Number(digit)]);
+  const draftName = `Gallery draft ${suffix}`;
+  const name = `Gallery fixture ${suffix}`;
   const denied = await request("/api/gallery");
   assert.equal(denied.status, 401);
   assert.equal(denied.headers.get("cache-control"), "private, no-store");
@@ -102,7 +105,7 @@ test("gallery is signed-in only and includes submitted projects without exposing
   assert.equal(firstView.status, 200);
   assert.ok(!(await firstView.json()).projects.some((entry) => entry.name === draftName));
 
-  const submission = {
+  const directSubmission = {
     project: `${name} project.owner@example.com`,
     members: ["Ada Lovelace <ada@example.com>"],
     email: "gallery.private@example.com",
@@ -116,9 +119,8 @@ test("gallery is signed-in only and includes submitted projects without exposing
     additionalLinks: "https://example.com/private-extra",
     socialPosts: "https://example.com/private-social",
     conversationUrl: "https://chatgpt.com/share/123e4567-e89b-12d3-a456-426614174000",
-    draftVersion: scope.version,
-    draftId: scope.id,
   };
+  const submission = { ...directSubmission, draftVersion: scope.version, draftId: scope.id };
   const submitted = await request("/api/submissions", participant, "POST", submission);
   assert.equal(submitted.status, 201, await submitted.clone().text());
   const receipt = await submitted.json();
@@ -127,15 +129,24 @@ test("gallery is signed-in only and includes submitted projects without exposing
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   const { projects } = await response.json();
   const galleryItem = projects.find((entry) => entry.name === name);
-  assert.deepEqual(galleryItem, {
-    name,
-    teamNames: ["Ada Lovelace"],
-    description: "Workshop volunteers use one checklist. See the internal guide.",
-    demoUrl: submission.demo,
-  });
-  assert.ok(projects.every((entry) => Object.keys(entry).sort().join(",") === "demoUrl,description,name,teamNames"));
-  assert.ok(!projects.some((entry) => entry.name === draftName || entry.name.startsWith("[Demo] ")));
-  assert.doesNotMatch(JSON.stringify(galleryItem), /@|github|docs\.example|private-extra|private-social|technical narrative/);
+  if (hackathonConfig.galleryOpenBeforeDeadline) {
+    assert.deepEqual(galleryItem, {
+      name,
+      teamNames: ["Ada Lovelace"],
+      description: "Workshop volunteers use one checklist. See the internal guide.",
+      demoUrl: submission.demo,
+    });
+    assert.ok(projects.every((entry) => Object.keys(entry).sort().join(",") === "demoUrl,description,name,teamNames"));
+    assert.ok(!projects.some((entry) => entry.name === draftName || entry.name.startsWith("[Demo] ")));
+    assert.doesNotMatch(JSON.stringify(galleryItem), /@|github|docs\.example|private-extra|private-social|technical narrative/);
+  } else {
+    assert.deepEqual(projects, []);
+    const page = await request("/gallery", participant);
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    assert.match(html, /The project gallery opens after the submission deadline/);
+    assert.ok(!html.includes(name));
+  }
 
   const review = await request("/api/submissions", organizer);
   assert.equal(review.status, 200);
@@ -145,4 +156,31 @@ test("gallery is signed-in only and includes submitted projects without exposing
   assert.equal(original.repo, submission.repo);
   assert.equal(original.promptOutcome, submission.promptOutcome);
   assert.deepEqual((await (await request("/api/gallery", organizer)).json()).projects, projects);
+
+  const cap = hackathonConfig.maxSubmissionsPerUser;
+  const attempts = await Promise.all(Array.from({ length: cap }, (_, index) =>
+    request("/api/submissions", participant, "POST", { ...directSubmission, project: `${name} ${index}` }),
+  ));
+  assert.equal(attempts.filter(({ status }) => status === 201).length, cap - 1);
+  const rejected = attempts.filter(({ status }) => status !== 201);
+  assert.equal(rejected.length, 1);
+  assert.equal(rejected[0].status, 409);
+  assert.match((await rejected[0].json()).error, /You can submit up to/);
+
+  const currentDraft = await (await request("/api/draft", participant)).json();
+  const saved = await request("/api/draft", participant, "PUT", {
+    version: currentDraft.version, draft: { project: draftName },
+  });
+  assert.equal(saved.status, 200);
+  const nextDraft = await saved.json();
+  const promotion = await request("/api/submissions", participant, "POST", {
+    ...directSubmission, project: draftName, draftVersion: nextDraft.version, draftId: nextDraft.id,
+  });
+  assert.equal(promotion.status, 409);
+  assert.match((await promotion.json()).error, /Any saved draft is still available/);
+
+  const retry = await request("/api/submissions", participant, "POST", submission);
+  assert.equal(retry.status, 200);
+  assert.deepEqual(await retry.json(), receipt);
+  assert.deepEqual(await (await request("/api/draft", participant)).json(), nextDraft);
 });

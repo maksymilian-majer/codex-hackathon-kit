@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export type Scores = [number | null, number | null, number | null, number | null];
+import { hackathonConfig } from "@/hackathon.config";
+
+export type Scores = (number | null)[];
 export type ProjectScore = Scores | number;
 type ScoreMap = Record<string, ProjectScore>;
 export type { JudgeGroup as Group } from "@/hackathon.config";
@@ -191,7 +193,9 @@ export function useJudging(enabled: boolean) {
     const previous = current.current[id];
     let updated: ProjectScore = score;
     if (ballot.round === 1) {
-      const criteria: Scores = Array.isArray(previous) ? [...previous] : [null, null, null, null];
+      const criteria: Scores = Array.from({ length: hackathonConfig.criteria.length }, (_, index) =>
+        Array.isArray(previous) ? previous[index] ?? null : null,
+      );
       criteria[criterion] = score;
       updated = criteria;
     }

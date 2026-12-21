@@ -19,6 +19,9 @@ const technicalReport = [
   "## Working code", "", "Second line with \"quoted\" content.", "",
 ].join("\n");
 
+const criterionCount = hackathonConfig.criteria.length;
+const criterionScores = (value) => hackathonConfig.criteria.map(() => value);
+
 test("the server closes submissions at the configured deadline inclusive", () => {
   const cutoff = Date.parse(hackathonConfig.submissionDeadline);
   assert.equal(submissionsClosed(cutoff - 1), false);
@@ -126,20 +129,24 @@ test("technical reports diagnose missing and empty sections without guessing a n
   assert.equal(conflicted.projectName, null);
 });
 
-test("scorecards require four stars per assigned project and allow partial drafts", () => {
-  assert.deepEqual(readScores({ own: [1, null, 3, 5] }, ["own"]), { own: [1, null, 3, 5] });
-  assert.equal(completeScorecard({ own: [1, null, 3, 5] }, ["own"]), false);
-  assert.equal(completeScorecard({ own: [1, 2, 3, 5] }, ["own"]), true);
-  assert.equal(readScores({ other: [1, 2, 3, 4] }, ["own"]), null);
-  assert.equal(readScores({ own: [1, 2, 3, 6] }, ["own"]), null);
+test("scorecards require one rating per configured criterion and allow partial drafts", () => {
+  const full = criterionScores(4);
+  const partial = { own: [null, ...full.slice(1)] };
+  assert.deepEqual(readScores(partial, ["own"]), partial);
+  assert.equal(completeScorecard(partial, ["own"]), false);
+  assert.equal(completeScorecard({ own: full }, ["own"]), true);
+  assert.equal(readScores({ other: full }, ["own"]), null);
+  assert.equal(readScores({ own: [6, ...full.slice(1)] }, ["own"]), null);
+  assert.equal(readScores({ own: full.slice(1) }, ["own"]), null);
+  assert.equal(readScores({ own: [...full, 4] }, ["own"]), null);
 });
 
 test("final scorecards accept one integer from one to five per finalist", () => {
   assert.deepEqual(readScores({ own: 5 }, ["own"], 2), { own: 5 });
   assert.equal(completeScorecard({ own: 5 }, ["own"], 2), true);
   assert.equal(completeScorecard({}, ["own"], 2), false);
-  assert.equal(completeScorecard({ own: [1, 2, 3, 4] }, ["own"], 2), false);
-  for (const value of [0, 6, 2.5, "4", null, [4, 4, 4, 4]]) {
+  assert.equal(completeScorecard({ own: criterionScores(4) }, ["own"], 2), false);
+  for (const value of [0, 6, 2.5, "4", null, criterionScores(4)]) {
     assert.equal(readScores({ own: value }, ["own"], 2), null);
   }
   assert.equal(readScores({ outside: 5 }, ["own"], 2), null);
@@ -154,7 +161,7 @@ test("legacy winner choices have no places and ranked choices preserve their ord
 });
 
 test("ordered judging saves preserve the existing scorecard shape", () => {
-  const scores = { project: [1, null, 3, 5] };
+  const scores = { project: [null, ...criterionScores(3).slice(1)] };
   assert.deepEqual(scorecardValues(scores), { saveOrder: 0, scores });
   assert.deepEqual(scorecardValues({ saveOrder: 7, scores }), { saveOrder: 7, scores });
 });
@@ -172,14 +179,22 @@ const base = process.env.SUBMISSIONS_TEST_URL;
 async function previewFetch(url, options) {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      const response = await fetch(url, options);
+      const response = await fetch(url, {
+        ...options,
+        headers: { ...options.headers, Connection: "close" },
+        signal: AbortSignal.timeout(15_000),
+      });
+      // Drain the local response even when the test only checks its status.
+      const body = await response.clone().text();
       // Wrangler's local proxy can restart a Worker between consecutive requests.
-      if (attempt === 4 || response.status !== 503 ||
-          !(await response.clone().text()).includes("Your worker restarted mid-request")) {
+      if (attempt === 4 || response.status !== 503 || !body.includes("Your worker restarted mid-request")) {
         return response;
       }
     } catch (error) {
-      if (attempt === 4 || error.cause?.code !== "ECONNRESET") throw error;
+      const stalledRead = error.name === "TimeoutError" && (!options.method || options.method === "GET");
+      if (attempt === 4 || (!stalledRead && error.cause?.code !== "ECONNRESET")) {
+        throw new Error(`${options.method ?? "GET"} ${url.pathname} did not complete.`, { cause: error });
+      }
     }
     await delay(50);
   }
@@ -189,7 +204,8 @@ test("authenticated submission, replay, review and export", { skip: !base }, asy
   const organizer = { id: "organizer-test", email: "organizer@example.test" };
   const judgeA = { id: "judge-a-test", email: "judge-a@example.test" };
   const judgeB = { id: "judge-b-test", email: "judge-b@example.test" };
-  const participant = { id: "participant-test", email: "participant@example.test" };
+  const legacyParticipant = { id: "participant-test", email: "participant@example.test" };
+  const participant = { ...legacyParticipant, id: `participant-test-${crypto.randomUUID()}` };
   const otherParticipant = { id: "other-test", email: "other@example.test" };
   const project = `API test ${crypto.randomUUID()} winner-contact@example.test`;
   const submission = {
@@ -288,7 +304,8 @@ test("authenticated submission, replay, review and export", { skip: !base }, asy
 
   const firstView = (await (await send("/api/submissions", organizer)).json()).entries;
   for (let index = 1; index < 8; index += 1) {
-    const response = await send("/api/submissions", participant, { ...submission, project: `${project} ${index}` });
+    const author = { ...participant, id: `${participant.id}-${index}` };
+    const response = await send("/api/submissions", author, { ...submission, project: `${project} ${index}` });
     assert.equal(response.status, 201);
   }
 
@@ -315,18 +332,23 @@ test("authenticated submission, replay, review and export", { skip: !base }, asy
   assert.ok(fixtureEntries.every((entry, index) => entry.project === (index === 0 ? project : `${project} ${index}`)));
   assert.equal(fixtureEntries[0].group, firstView.find((entry) => entry.id === receipt.id).group);
   assert.ok(fixtureEntries.every((entry, index) => index === 0 || entry.group !== fixtureEntries[index - 1].group));
-  assert.deepEqual(groupA.map(({ id }) => id), allEntries.map(({ id }) => id));
-  assert.deepEqual(groupB.map(({ id }) => id), allEntries.map(({ id }) => id));
+  assert.deepEqual(groupA.map(({ id }) => id), demos.map(({ id }) => id));
+  assert.deepEqual(groupB.map(({ id }) => id), demos.map(({ id }) => id));
   assert.ok(Math.abs(allEntries.filter(({ group }) => group === "A").length - allEntries.filter(({ group }) => group === "B").length) <= 1);
   assert.ok([...groupA, ...groupB].every((entry) => !("email" in entry) && !("nominationCount" in entry)));
   assert.equal(fixtureEntries[0].email, submission.email);
   assert.deepEqual(fixtureEntries[0].members, ["First member", "Second member"]);
   assert.equal(fixtureEntries[0].promptOutcome, submission.promptOutcome);
-  const judgeFixture = [...groupA, ...groupB].find(({ id }) => id === receipt.id);
-  assert.equal(judgeFixture.promptOutcome, submission.promptOutcome);
-  assert.equal(judgeFixture.additionalLinks, "https://example.test/architecture\nhttps://example.test/design");
-  assert.equal(judgeFixture.socialPosts, submission.socialPosts);
-  assert.equal(judgeFixture.conversationUrl, submission.conversationUrl);
+  assert.equal(fixtureEntries[0].additionalLinks, "https://example.test/architecture\nhttps://example.test/design");
+  assert.equal(fixtureEntries[0].socialPosts, submission.socialPosts);
+  assert.equal(fixtureEntries[0].conversationUrl, submission.conversationUrl);
+  const practiceReview = await send(`/judging/${demos[0].id}`, judgeA);
+  assert.equal(practiceReview.status, 307);
+  assert.equal(new URL(practiceReview.headers.get("location"), base).searchParams.get("project"), demos[0].id);
+  const organizerReview = await send(`/judging/${receipt.id}`, organizer);
+  assert.equal(organizerReview.status, 307);
+  assert.equal(new URL(organizerReview.headers.get("location"), base).searchParams.get("project"), receipt.id);
+  assert.equal((await send(`/judging/${receipt.id}`, judgeA)).status, 404);
   assert.ok(["readiness", "testing", "data"].every((field) => !(field in fixtureEntries[0])));
   assert.equal("userId" in fixtureEntries[0], false);
 
@@ -334,6 +356,11 @@ test("authenticated submission, replay, review and export", { skip: !base }, asy
   assert.equal(csv.status, 200);
   assert.match(csv.headers.get("content-disposition"), /attachment/);
   assert.match(csv.headers.get("cache-control"), /no-store/);
+  assert.equal(csv.headers.get("x-content-type-options"), "nosniff");
+  const submitPage = await send("/submit", participant);
+  assert.equal(submitPage.status, 200);
+  assert.equal(submitPage.headers.get("cache-control"), "private, no-store");
+  assert.equal(submitPage.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
   const text = await csv.text();
   assert.doesNotMatch(text, /"demo-\d\d"|\[Demo\] /);
   assert.ok(text.includes(`"${receipt.id}","${receipt.createdAt}","${project}"`));
@@ -351,7 +378,7 @@ test("authenticated submission, replay, review and export", { skip: !base }, asy
     assert.equal(typeof legacyEntry.data, "string");
     const fields = ["project", "members", "email", "demo", "repo", "problem", "impact", "original", "codex", "readiness", "testing", "data", "live"];
     const legacyPayload = Object.fromEntries(fields.map((field) => [field, legacyEntry[field]]));
-    const replay = await send("/api/submissions", participant, legacyPayload);
+    const replay = await send("/api/submissions", legacyParticipant, legacyPayload);
     assert.equal(replay.status, 200);
     assert.deepEqual(await replay.json(), { id: legacyEntry.id, createdAt: legacyEntry.createdAt });
     assert.ok(text.includes(`"","${legacyEntry.live}","","","","${legacyEntry.readiness}","${legacyEntry.testing}","${legacyEntry.data}"`));
@@ -364,7 +391,7 @@ test("authenticated submission, replay, review and export", { skip: !base }, asy
     const fields = ["project", "members", "email", "demo", "repo", "problem", "impact", "original", "codex",
       "promptOutcome", "live", "additionalLinks", "socialPosts"];
     const previousPayload = Object.fromEntries(fields.map((field) => [field, previousEntry[field]]));
-    const replay = await send("/api/submissions", participant, previousPayload);
+    const replay = await send("/api/submissions", legacyParticipant, previousPayload);
     assert.equal(replay.status, 200);
     assert.deepEqual(await replay.json(), { id: previousEntry.id, createdAt: previousEntry.createdAt });
   }
@@ -375,7 +402,7 @@ test("authenticated submission, replay, review and export", { skip: !base }, asy
     const fields = ["project", "members", "email", "demo", "repo", "problem", "impact", "original", "codex",
       "promptOutcome", "live", "additionalLinks", "socialPosts", "conversationUrl"];
     const oldPayload = Object.fromEntries(fields.map((field) => [field, oldReport[field]]));
-    const replay = await send("/api/submissions", participant, oldPayload);
+    const replay = await send("/api/submissions", legacyParticipant, oldPayload);
     assert.equal(replay.status, 200);
     assert.deepEqual(await replay.json(), { id: oldReport.id, createdAt: oldReport.createdAt });
     const unrelated = await send("/api/submissions", otherParticipant, oldPayload);
@@ -417,7 +444,8 @@ test("authenticated submission, replay, review and export", { skip: !base }, asy
   assert.equal(failedSubmit.status, 409);
   assert.deepEqual(await (await getDraft(draftOwner)).json(), draftState);
 
-  const intervening = await send("/api/submissions", participant, { ...submission, project: `Submitted in between ${receipt.id}` });
+  const interveningAuthor = { ...participant, id: `intervening-${receipt.id}` };
+  const intervening = await send("/api/submissions", interveningAuthor, { ...submission, project: `Submitted in between ${receipt.id}` });
   assert.equal(intervening.status, 201);
   const interveningReceipt = await intervening.json();
   const beforePromotion = (await (await send("/api/submissions", organizer)).json()).entries.filter((entry) => !entry.practiceOnly);
@@ -535,7 +563,7 @@ for (const [phase, url] of [
     const winners = (email, ids, ranked = true) => request("/api/winners", email, { ids, ranked });
     const practiceWinners = (email, state, ids, ranked = true) => update(email, state, "select-practice-winners", { ids, ranked });
     const confirm = (email, state, group, ids) => update(email, { ...state, round: 1 }, "confirm-finalists", { group, ids });
-    const stars = (ids, value) => Object.fromEntries(ids.map((id) => [id, [value, value, value, value]]));
+    const stars = (ids, value) => Object.fromEntries(ids.map((id) => [id, criterionScores(value)]));
     function csvRecord(csv, id) {
       const start = csv.indexOf(`\r\n"${id}","`);
       assert.ok(start >= 0);
@@ -592,7 +620,7 @@ for (const [phase, url] of [
       const unchanged = (await (await request("/api/submissions", organizerA)).json()).entries;
       assert.deepEqual(unchanged, entries);
     }
-    const partial = { [A[0]]: [1, null, 3, 5] };
+    const partial = { [A[0]]: [null, ...criterionScores(3).slice(1)] };
     const saved = await update(organizerA, a, "save", { scores: partial });
     assert.equal(saved.status, 200, await saved.clone().text());
     assert.match(saved.headers.get("cache-control"), /no-store/);
@@ -600,7 +628,7 @@ for (const [phase, url] of [
     assert.deepEqual((await get(organizerA)).scores, partial);
     assert.deepEqual((await get(organizerB)).scores, {});
     assert.equal((await get(organizerB)).rankings, null);
-    const newest = { [A[0]]: [5, null, 2, 1] };
+    const newest = { [A[0]]: [5, ...criterionScores(null).slice(1)] };
     const [pagehideSave, inFlightSave] = await Promise.all([
       update(organizerA, a, "save", { scores: newest, saveOrder: 2 }),
       update(organizerA, a, "save", { scores: partial, saveOrder: 1 }),
@@ -634,14 +662,14 @@ for (const [phase, url] of [
       assert.notEqual(viewer.rankings, null);
       assert.equal(viewer.complete, index === judges.length - 1);
       if (index === 0) {
-        assert.deepEqual(viewer.rankings.A.find(({ id }) => id === A[0]), { id: A[0], score: 8, judgeCount: 1 });
+        assert.deepEqual(viewer.rankings.A.find(({ id }) => id === A[0]), { id: A[0], score: 2 * criterionCount, judgeCount: 1 });
         assert.deepEqual(viewer.rankings.B.find(({ id }) => id === B[0]), { id: B[0], score: null, judgeCount: 0 });
         assert.equal((await get(organizerB)).rankings, null);
         assert.equal((await confirm(organizerA, viewer, "A", A.slice(0, 2))).status, 409);
         if (phase === "actual") {
           const csvA = await (await request("/api/export", organizerA)).text();
           const csvB = await (await request("/api/export", organizerB)).text();
-          assert.ok(csvRecord(csvA, A[0]).endsWith(',"8",""'));
+          assert.ok(csvRecord(csvA, A[0]).endsWith(`,"${2 * criterionCount}",""`));
           assert.ok(csvRecord(csvA, B[0]).endsWith(',"",""'));
           assert.ok(csvRecord(csvB, A[0]).endsWith(',"",""'));
         }
@@ -652,10 +680,10 @@ for (const [phase, url] of [
     assert.equal(results.rankings.A.length, A.length);
     assert.equal(results.rankings.B.length, B.length);
     const aJudges = (await Promise.all(judges.map(get))).filter((state) => state.group === "A").length;
-    const aTotal = 8 + 16 * (aJudges - 1);
+    const aTotal = criterionCount * (2 + 4 * (aJudges - 1));
     assert.equal(results.rankings.A[0].score, aTotal);
     assert.equal(results.rankings.A[0].judgeCount, aJudges);
-    assert.equal(results.rankings.B[0].score, 16 * (judges.length - aJudges));
+    assert.equal(results.rankings.B[0].score, 4 * criterionCount * (judges.length - aJudges));
     assert.equal(results.finalistIds, null);
 
     if (phase === "rehearsal") {
@@ -877,14 +905,14 @@ test("three pools with separate organizers complete rehearsal independently of o
     assert.ok(state.eligibleIds.length >= 3);
     assert.ok(!state.eligibleIds.includes(id));
     pools.set(state.group, state.eligibleIds);
-    const scores = Object.fromEntries(state.eligibleIds.map((entry) => [entry, [4, 3, 5, 1]]));
+    const scores = Object.fromEntries(state.eligibleIds.map((entry) => [entry, criterionScores(4)]));
     assert.equal((await update(judge, state, "submit", { scores })).status, 200);
   }
   const roundOne = await get(firstOrganizer);
   assert.equal(roundOne.complete, true);
   assert.equal(roundOne.total, 3);
   assert.deepEqual(Object.keys(roundOne.rankings), ["A", "B", "C"]);
-  assert.equal(roundOne.rankings.C[0].score, 13);
+  assert.equal(roundOne.rankings.C[0].score, 4 * criterionCount);
 
   const picks = (group) => pools.get(group).slice(0, 1);
   const confirm = (who, group, ids) => update(who, roundOne, "confirm-finalists", { group, ids });
@@ -910,6 +938,9 @@ test("three pools with separate organizers complete rehearsal independently of o
   assert.equal(final.canPublish, false);
   assert.equal((await update(secondOrganizer, final, "select-practice-winners", { ids: finalists, ranked: true })).status, 400);
   const selected = finalists.slice(0, 2).reverse();
+  const unconfirmed = await update(secondOrganizer, final, "select-practice-winners", { ids: selected, ranked: false });
+  assert.equal(unconfirmed.status, 400);
+  assert.equal((await unconfirmed.json()).error, "Confirm the practice winner ranking before saving.");
   assert.equal((await update(secondOrganizer, final, "select-practice-winners", { ids: selected, ranked: true })).status, 200);
   assert.deepEqual((await get(firstOrganizer)).practiceWinnerIds, selected);
   const publicWinners = await request("/api/winners", participant);

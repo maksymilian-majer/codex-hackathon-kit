@@ -2,6 +2,8 @@ import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 
+const publicAssets = new Set(["/codex.webp", "/codex-mark.png", "/favicon.svg", "/hackathon-prompt.md"]);
+
 const worker = {
   async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     let binding = ctx.props?.CONNECTORS;
@@ -24,12 +26,15 @@ const worker = {
       };
     }
     const response = await runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
-    if (!new URL(request.url).pathname.startsWith("/receipt/")) return response;
-
+    const pathname = new URL(request.url).pathname;
+    const outgoing = new Response(response.body, response);
     // Vinext replaces route cache headers when rendering dynamic HTML.
-    const receiptResponse = new Response(response.body, response);
-    receiptResponse.headers.set("Cache-Control", "private, no-store");
-    return receiptResponse;
+    if (!pathname.startsWith("/_next/static/") && !publicAssets.has(pathname)) {
+      outgoing.headers.set("Cache-Control", "private, no-store");
+    }
+    outgoing.headers.set("X-Content-Type-Options", "nosniff");
+    outgoing.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    return outgoing;
   },
 };
 

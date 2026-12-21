@@ -14,8 +14,8 @@ export default async function Page({ params, searchParams }: {
   const filter = reviewFilter(query.group);
   const fromResults = query.from === "results";
   const path = reviewHref(`/judging/${encodeURIComponent(id)}`, filter);
-  await requireReviewer(fromResults ? `${path}${filter ? "&" : "?"}from=results` : path);
-  const entry = await getReviewProject(id);
+  const { role } = await requireReviewer(fromResults ? `${path}${filter ? "&" : "?"}from=results` : path);
+  const entry = await getReviewProject(id, role);
   if (!entry) notFound();
   const project = encodeURIComponent(id);
   const target = reviewHref("/judging", filter === "all" ? filter : entry.group);

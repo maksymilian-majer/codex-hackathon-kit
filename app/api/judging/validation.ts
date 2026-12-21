@@ -5,7 +5,7 @@ export type JudgingRound = 1 | 2;
 export type StoredJudgingRound = JudgingRound | 3;
 export type FinalistConfirmation = { ids: string[]; organizerEmail: string };
 export type FinalistConfirmations = Partial<Record<JudgeGroup, FinalistConfirmation>>;
-export type Rating = [number | null, number | null, number | null, number | null];
+export type Rating = (number | null)[];
 export type ScoreMap = Record<string, Rating | number>;
 export type StoredScores = ScoreMap | { saveOrder: number; scores: ScoreMap };
 

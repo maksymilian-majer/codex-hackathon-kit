@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { groupAt, type JudgeGroup } from "@/hackathon.config";
+import { groupAt } from "@/hackathon.config";
 
 export type { JudgeGroup } from "@/hackathon.config";
 
@@ -17,12 +17,6 @@ export function roleFor(email: string): Role {
   const identity = normalize(email);
   if (emails(env.ORGANIZER_EMAILS).includes(identity)) return "organizer";
   return canJudge(identity) ? "judge" : "participant";
-}
-
-export function judgeGroupFor(email: string): JudgeGroup | null {
-  const identity = normalize(email);
-  if (emails(env.ORGANIZER_EMAILS).includes(identity)) return null;
-  return judgingRoster().find((judge) => judge.email === identity)?.group ?? null;
 }
 
 export function canJudge(email: string): boolean {

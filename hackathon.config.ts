@@ -8,6 +8,8 @@ export const hackathonConfig = {
     favicon: "/favicon.svg",
   },
   submissionDeadline: "2027-06-30T17:00:00Z",
+  galleryOpenBeforeDeadline: false,
+  maxSubmissionsPerUser: 3,
   timeZone: "UTC",
   groupCount: 2,
   finalistsPerGroup: 3,
@@ -28,7 +30,7 @@ export const hackathonConfig = {
     { label: "Impact", description: "How useful is the project to the people it serves?" },
     { label: "Originality", description: "What is distinctive about the idea or its implementation?" },
     { label: "Use of Codex", description: "How did Codex contribute to the work?" },
-  ] as const,
+  ] as { label: string; description: string }[],
 };
 
 const { groupCount, finalistsPerGroup, winnerCount, maxTeamSize, submissionDeadline } = hackathonConfig;
@@ -41,6 +43,16 @@ if (![finalistsPerGroup, winnerCount, maxTeamSize].every((count) => Number.isSaf
 }
 if (Number.isNaN(Date.parse(submissionDeadline)) || !/(?:Z|[+-]\d{2}:\d{2})$/u.test(submissionDeadline)) {
   throw new Error("submissionDeadline must be an ISO timestamp with an explicit UTC offset.");
+}
+if (typeof hackathonConfig.galleryOpenBeforeDeadline !== "boolean") {
+  throw new Error("galleryOpenBeforeDeadline must be a boolean.");
+}
+if (!Number.isSafeInteger(hackathonConfig.maxSubmissionsPerUser) || hackathonConfig.maxSubmissionsPerUser < 1) {
+  throw new Error("maxSubmissionsPerUser must be a positive integer.");
+}
+
+if (hackathonConfig.criteria.length === 0) {
+  throw new Error("Provide at least one judging criterion.");
 }
 
 export type JudgeGroup = string;

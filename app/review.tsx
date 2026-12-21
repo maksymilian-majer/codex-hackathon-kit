@@ -135,10 +135,11 @@ export function Review({
   const filter = finalRound ? "all" : readyForFinalists ? finalistGroup
     : projectFilter ?? (resultsScreen ? "all" : judging?.group ?? "all");
   const projects = entries?.filter((entry) => {
+    if (practice && !entry.practiceOnly && !organizer) return false;
     if (entry.id === expandedProject) return true;
     if (resultsScreen && finalRound) return activeFinalistIds.has(entry.id);
     if (resultsScreen && rankings) return rankedIds.has(entry.id);
-    if (practice && !entry.practiceOnly) return organizer;
+    if (practice && !entry.practiceOnly) return true;
     return !finalRound || activeFinalistIds.has(entry.id);
   });
   const groupEntries = projects?.filter((entry) => entry.id === expandedProject || filter === "all" || entry.group === filter);

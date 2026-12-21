@@ -149,7 +149,8 @@ export function SubmissionForm({ email, preview = false }: { email: string; prev
       <div className="form-header">
         <h2 id="submission-title">Submit your project</h2>
         <p>{hackathonConfig.maxTeamSize === 1 ? "Individual entries only." : `Teams can have up to ${hackathonConfig.maxTeamSize} people.`}</p>
-        <p>Signed-in attendees can see your project name, team names, a short description, and any shareable demo link. If your project wins, they can also see its place and any listed prizes. The report and conversation link are for reviewers, and the contact email is for organizers.</p>
+        <p>You can submit up to {hackathonConfig.maxSubmissionsPerUser} {hackathonConfig.maxSubmissionsPerUser === 1 ? "project" : "projects"}.</p>
+        <p>{hackathonConfig.galleryOpenBeforeDeadline ? "Once you submit, signed-in attendees" : "After the submission deadline, signed-in attendees"} can see your project name, team names, a short description, and any shareable demo link. If your project wins, they can also see its place and any listed prizes. The report and conversation link are for reviewers, and the contact email is for organizers.</p>
       </div>
       <form className="submission-form" onSubmit={handleSubmit}>
         <TechnicalPrompt />

@@ -133,7 +133,7 @@ export async function PUT(request: Request) {
           return json({ error: `Choose exactly ${hackathonConfig.winnerCount} distinct practice finalists.` }, 400);
         }
         if (ids.length && values.ranked !== true) {
-          return json({ error: "Confirm the first, second, and third practice places before saving." }, 400);
+          return json({ error: "Confirm the practice winner ranking before saving." }, 400);
         }
         const finalists = new Set(current.projects.map(({ id }) => id));
         if (ids.some((id) => !finalists.has(id))) return json({ error: "Choose winners from the current practice finalists." }, 400);
